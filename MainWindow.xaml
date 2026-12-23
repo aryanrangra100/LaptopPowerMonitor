@@ -1,0 +1,695 @@
+<Window x:Class="LaptopPowerMonitor.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:LaptopPowerMonitor.Controls"
+        Title="Laptop Power Monitor"
+        Width="1040"
+        Height="680"
+        MinWidth="820"
+        MinHeight="560"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource WindowBg}"
+        Foreground="{DynamicResource TextPrimary}"
+        FontFamily="{StaticResource AppFont}">
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="244"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- LEFT TASK MANAGER SIDEBAR -->
+        <Border Grid.Column="0"
+                Background="{DynamicResource SidebarBg}"
+                BorderBrush="{DynamicResource BorderBrushSubtle}"
+                BorderThickness="0,0,1,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- App Header -->
+                <StackPanel Grid.Row="0" Margin="16,14,16,10">
+                    <TextBlock Text="Power Monitor"
+                               FontFamily="{StaticResource DisplayFont}"
+                               FontSize="17"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimary}"/>
+                    <TextBlock x:Name="SidebarModelText"
+                               Text="Detecting hardware..."
+                               FontSize="11.5"
+                               Foreground="{DynamicResource TextSecondary}"
+                               TextTrimming="CharacterEllipsis"
+                               Margin="0,2,0,0"/>
+                </StackPanel>
+
+                <!-- Sidebar Nav Cards (Task Manager Style) -->
+                <StackPanel Grid.Row="1" Margin="2,4,2,0">
+                    <!-- Overview / Total Input Power -->
+                    <RadioButton x:Name="NavOverview"
+                                 Style="{StaticResource NavItem}"
+                                 GroupName="Nav"
+                                 IsChecked="True"
+                                 Checked="Nav_Changed">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="62"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <controls:SparklineControl x:Name="SparkWall" Width="56" Height="38" HorizontalAlignment="Left"/>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0,0,0">
+                                <TextBlock Text="Total Input" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                <TextBlock x:Name="NavWallValue" Text="0.0 W" FontSize="11.5" Foreground="{DynamicResource TextSecondary}"/>
+                                <TextBlock x:Name="NavModeText" Text="Starting..." FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
+                            </StackPanel>
+                        </Grid>
+                    </RadioButton>
+
+                    <!-- CPU + GPU Quick Sparkline -->
+                    <RadioButton x:Name="NavSensors"
+                                 Style="{StaticResource NavItem}"
+                                 GroupName="Nav"
+                                 Checked="Nav_Changed">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="62"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <controls:SparklineControl x:Name="SparkCpuGpu" Width="56" Height="38" HorizontalAlignment="Left"/>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0,0,0">
+                                <TextBlock Text="All Sensors" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                <TextBlock x:Name="NavSensorsValue" Text="0 sensors" FontSize="11.5" Foreground="{DynamicResource TextSecondary}"/>
+                                <TextBlock x:Name="NavCpuGpuText" Text="CPU 0W · GPU 0W" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Grid>
+                    </RadioButton>
+
+                    <!-- Calibration Multiplier (PSYS / TSP) -->
+                    <RadioButton x:Name="NavCalibration"
+                                 Style="{StaticResource NavItem}"
+                                 GroupName="Nav"
+                                 Checked="Nav_Changed">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="62"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="56" Height="38" HorizontalAlignment="Left"
+                                    CornerRadius="3"
+                                    Background="{DynamicResource CardBg}"
+                                    BorderBrush="{DynamicResource BorderBrushSubtle}"
+                                    BorderThickness="1">
+                                <TextBlock x:Name="NavMultBadge"
+                                           Text="1.00×"
+                                           FontFamily="{StaticResource MonoFont}"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource AccentTextBrush}"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0,0,0">
+                                <TextBlock Text="Calibration" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                <TextBlock x:Name="NavPsysText" Text="PSYS/TSP: —" FontSize="11.5" Foreground="{DynamicResource TextSecondary}"/>
+                                <TextBlock Text="PSYS / TSP factor" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
+                            </StackPanel>
+                        </Grid>
+                    </RadioButton>
+
+                    <!-- Quick Driver Warning Pill -->
+                    <Border x:Name="PawnIoBanner"
+                            Margin="10,14,10,0"
+                            Padding="10,8"
+                            CornerRadius="6"
+                            Background="{DynamicResource StatusWarnBg}"
+                            BorderBrush="{DynamicResource StatusWarnFg}"
+                            BorderThickness="1"
+                            Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Text="PawnIO driver missing"
+                                       FontSize="11.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource StatusWarnFg}"/>
+                            <TextBlock Text="Using fallback estimate. Install PawnIO for exact MSR 0x64D (PSYS/TSP)."
+                                       FontSize="10.5" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       Margin="0,3,0,6"/>
+                            <Button Content="Get PawnIO"
+                                    Style="{StaticResource FluentButton}"
+                                    Padding="8,3"
+                                    FontSize="11"
+                                    Click="OpenPawnIoSite_Click"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Bottom-Pinned Settings -->
+                <StackPanel Grid.Row="2" Margin="2,0,2,10">
+                    <Separator Background="{DynamicResource BorderBrushSubtle}" Margin="12,4,12,6"/>
+                    <RadioButton x:Name="NavSettings"
+                                 Style="{StaticResource NavItem}"
+                                 GroupName="Nav"
+                                 Checked="Nav_Changed">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="⚙" FontSize="14" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <StackPanel>
+                                <TextBlock Text="Settings" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                <TextBlock x:Name="NavThemeSubtext" Text="Theme: System" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- RIGHT CONTENT PANE -->
+        <Grid Grid.Column="1" Background="{DynamicResource ContentBg}">
+
+            <!-- ================= PAGE 1: OVERVIEW (TASK MANAGER PERFORMANCE) ================= -->
+            <Grid x:Name="PageOverview" Margin="22,16,22,16">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Header Row -->
+                <Grid Grid.Row="0" Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Total Input Power"
+                                       FontFamily="{StaticResource DisplayFont}"
+                                       FontSize="22"
+                                       FontWeight="SemiBold"/>
+                            <Border x:Name="ModeBadge"
+                                    Margin="12,0,0,0"
+                                    Padding="9,3"
+                                    CornerRadius="12"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource StatusInfoBg}">
+                                <TextBlock x:Name="ModeBadgeText"
+                                           Text="Starting..."
+                                           FontSize="11.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource StatusInfoFg}"/>
+                            </Border>
+                            <Border x:Name="FallbackBadge"
+                                    Margin="8,0,0,0"
+                                    Padding="8,3"
+                                    CornerRadius="12"
+                                    VerticalAlignment="Center"
+                                    Visibility="Collapsed"
+                                    Background="{DynamicResource StatusWarnBg}">
+                                <TextBlock Text="ESTIMATE (NO PSYS)"
+                                           FontSize="10.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource StatusWarnFg}"/>
+                            </Border>
+                        </StackPanel>
+                        <TextBlock x:Name="OverviewSubtitle"
+                                   Text="Initializing sensors..."
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="BtnLogCsv" Content="Log CSV" Style="{StaticResource FluentButton}" Click="ToggleCsvLog_Click" Margin="0,0,6,0"/>
+                        <Button Content="Reset Stats" Style="{StaticResource FluentButton}" Click="ResetStats_Click" Margin="0,0,6,0"/>
+                        <ToggleButton x:Name="BtnPinTop" Content="Pin Top" Style="{StaticResource PillToggle}" Click="TogglePinTop_Click"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Headline KPI Strip -->
+                <Grid Grid.Row="1" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="6" Padding="14,10" Margin="0,0,8,0">
+                        <StackPanel>
+                            <TextBlock Text="EST. WALL AC INPUT" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource SeriesWallBrush}"/>
+                            <TextBlock x:Name="KpiWall" Text="0.0 W" FontFamily="{StaticResource DisplayFont}" FontSize="30" FontWeight="SemiBold" Margin="0,1,0,0"/>
+                            <TextBlock x:Name="KpiWallSub" Text="÷ 0.87 brick eff." FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="1" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="6" Padding="14,10" Margin="0,0,8,0">
+                        <StackPanel>
+                            <TextBlock Text="CHARGER DC-IN" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource SeriesChargerBrush}"/>
+                            <TextBlock x:Name="KpiCharger" Text="0.0 W" FontFamily="{StaticResource DisplayFont}" FontSize="30" FontWeight="SemiBold" Margin="0,1,0,0"/>
+                            <TextBlock x:Name="KpiChargerSub" Text="No brick limit set" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="6" Padding="14,10">
+                        <StackPanel>
+                            <TextBlock Text="TOTAL SYSTEM DC" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource SeriesSystemBrush}"/>
+                            <TextBlock x:Name="KpiSystem" Text="0.0 W" FontFamily="{StaticResource DisplayFont}" FontSize="30" FontWeight="SemiBold" Margin="0,1,0,0"/>
+                            <TextBlock x:Name="KpiSystemSub" Text="Raw PSYS × 1.00" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Series Toggles + Time Window Toolbar -->
+                <Grid Grid.Row="2" Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <ToggleButton x:Name="TglWall" Content="● Wall AC" Style="{StaticResource PillToggle}" IsChecked="True" Foreground="{DynamicResource SeriesWallBrush}" Margin="0,0,6,0" Click="GraphFilter_Changed"/>
+                        <ToggleButton x:Name="TglCharger" Content="● Charger DC" Style="{StaticResource PillToggle}" IsChecked="True" Foreground="{DynamicResource SeriesChargerBrush}" Margin="0,0,6,0" Click="GraphFilter_Changed"/>
+                        <ToggleButton x:Name="TglSystem" Content="● System DC" Style="{StaticResource PillToggle}" IsChecked="True" Foreground="{DynamicResource SeriesSystemBrush}" Margin="0,0,6,0" Click="GraphFilter_Changed"/>
+                        <ToggleButton x:Name="TglCpuGpu" Content="● CPU + GPU" Style="{StaticResource PillToggle}" IsChecked="False" Foreground="{DynamicResource SeriesCpuGpuBrush}" Click="GraphFilter_Changed"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Window:" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <RadioButton x:Name="Win60" Content="60s" GroupName="Win" IsChecked="True" Checked="WindowRange_Changed" Foreground="{DynamicResource TextPrimary}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <RadioButton x:Name="Win300" Content="5m" GroupName="Win" Checked="WindowRange_Changed" Foreground="{DynamicResource TextPrimary}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <RadioButton x:Name="Win900" Content="15m" GroupName="Win" Checked="WindowRange_Changed" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Timestamped Power Graph -->
+                <controls:PowerGraphControl x:Name="MainGraph" Grid.Row="3" MinHeight="190"/>
+
+                <!-- Task Manager Bottom Detail Metrics Grid -->
+                <Border Grid.Row="4"
+                        Margin="0,12,0,0"
+                        Padding="14,10"
+                        CornerRadius="6"
+                        Background="{DynamicResource CardBg}"
+                        BorderBrush="{DynamicResource BorderBrushSubtle}"
+                        BorderThickness="1">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,8,8">
+                            <TextBlock Text="CPU Package" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock x:Name="StatCpu" Text="0.0 W" FontSize="16" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,8,8">
+                            <TextBlock x:Name="StatGpuLabel" Text="Dedicated GPU" FontSize="11" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="StatGpu" Text="0.0 W" FontSize="16" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,8,8">
+                            <TextBlock Text="RAM / Screen / Fans / SSD" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock x:Name="StatOverhead" Text="0.0 W" FontSize="16" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="0" Grid.Column="3" Margin="0,0,0,8">
+                            <TextBlock Text="Battery" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock x:Name="StatBattery" Text="0.0 W · — V" FontSize="16" FontWeight="SemiBold"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,8,0">
+                            <TextBlock Text="Peak Wall AC" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock x:Name="StatPeakWall" Text="0.0 W" FontSize="14.5" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,8,0">
+                            <TextBlock Text="Avg / Min Wall AC" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock x:Name="StatAvgMin" Text="0.0 / 0.0 W" FontSize="14.5" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,8,0">
+                            <TextBlock Text="Peak Charger DC-In" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock x:Name="StatPeakDc" Text="0.0 W" FontSize="14.5" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="3">
+                            <TextBlock Text="Session Energy (Wall)" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock x:Name="StatEnergy" Text="0.000 Wh" FontSize="14.5" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Inline Calibration Multiplier (PSYS / TSP) Strip -->
+                <Border Grid.Row="5"
+                        Margin="0,10,0,0"
+                        Padding="12,8"
+                        CornerRadius="6"
+                        Background="{DynamicResource CardBg}"
+                        BorderBrush="{DynamicResource BorderBrushSubtle}"
+                        BorderThickness="1">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="82"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Calibration Multiplier (PSYS/TSP):"
+                                   FontSize="12" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBox x:Name="QuickMultBox" Grid.Column="1"
+                                 Text="1.00" FontFamily="{StaticResource MonoFont}"
+                                 VerticalContentAlignment="Center"
+                                 KeyDown="QuickMultBox_KeyDown"/>
+                        <TextBlock x:Name="QuickMultPreview" Grid.Column="2"
+                                   Text="Raw 0.00 W × 1.00 = 0.0 W"
+                                   FontFamily="{StaticResource MonoFont}"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   VerticalAlignment="Center"
+                                   Margin="12,0,10,0"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <StackPanel Grid.Column="3" Orientation="Horizontal">
+                            <Button Content="Apply" Style="{StaticResource AccentButton}" Padding="10,4" Click="ApplyQuickMult_Click" Margin="0,0,6,0"/>
+                            <Button Content="Auto-Calibrate" Style="{StaticResource FluentButton}" Padding="10,4" Click="GoToCalibration_Click"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ================= PAGE 2: ALL INDIVIDUAL POWER SENSORS ================= -->
+            <Grid x:Name="PageSensors" Margin="22,16,22,16" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="170"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Margin="0,0,0,10">
+                    <TextBlock Text="All Individual Power Sensors"
+                               FontFamily="{StaticResource DisplayFont}"
+                               FontSize="22" FontWeight="SemiBold"/>
+                    <TextBlock Text="Live list of every power &amp; battery sensor exposed by LibreHardwareMonitorLib + Windows Battery WMI. Click any row to plot it below."
+                               FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0"/>
+                </StackPanel>
+
+                <!-- Search & Category Filter -->
+                <Grid Grid.Row="1" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="280"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid>
+                        <TextBox x:Name="SensorSearchBox"
+                                 TextChanged="SensorFilter_Changed"
+                                 VerticalContentAlignment="Center"/>
+                        <TextBlock Text="Search sensors..."
+                                   IsHitTestVisible="False"
+                                   Foreground="{DynamicResource TextMuted}"
+                                   VerticalAlignment="Center"
+                                   Margin="10,0,0,0"
+                                   FontSize="12">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=SensorSearchBox}" Value="">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                    <ComboBox x:Name="SensorCategoryFilter" Grid.Column="1" Width="130" Margin="8,0,0,0"
+                              SelectionChanged="SensorFilter_Changed">
+                        <ComboBoxItem Content="All Categories" IsSelected="True"/>
+                        <ComboBoxItem Content="Derived"/>
+                        <ComboBoxItem Content="CPU"/>
+                        <ComboBoxItem Content="GPU"/>
+                        <ComboBoxItem Content="Battery"/>
+                        <ComboBoxItem Content="Memory"/>
+                        <ComboBoxItem Content="Board"/>
+                        <ComboBoxItem Content="Other"/>
+                    </ComboBox>
+                    <TextBlock x:Name="SensorCountLabel" Grid.Column="3"
+                               Text="0 sensors" FontSize="12"
+                               Foreground="{DynamicResource TextSecondary}"
+                               VerticalAlignment="Center"/>
+                </Grid>
+
+                <!-- Individual Sensor DataGrid -->
+                <DataGrid x:Name="SensorsGrid"
+                          Grid.Row="2"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          CanUserAddRows="False"
+                          CanUserDeleteRows="False"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal"
+                          HorizontalGridLinesBrush="{DynamicResource BorderBrushSubtle}"
+                          Background="{DynamicResource CardBg}"
+                          Foreground="{DynamicResource TextPrimary}"
+                          BorderBrush="{DynamicResource BorderBrushSubtle}"
+                          BorderThickness="1"
+                          RowBackground="{DynamicResource CardBg}"
+                          AlternatingRowBackground="{DynamicResource GridAltRowBg}"
+                          SelectionMode="Single"
+                          SelectionChanged="SensorsGrid_SelectionChanged"
+                          RowHeight="30"
+                          FontSize="12">
+                    <DataGrid.ColumnHeaderStyle>
+                        <Style TargetType="DataGridColumnHeader">
+                            <Setter Property="Background" Value="{DynamicResource GridHeaderBg}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Setter Property="FontSize" Value="11.5"/>
+                            <Setter Property="Padding" Value="10,6"/>
+                            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSubtle}"/>
+                            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                        </Style>
+                    </DataGrid.ColumnHeaderStyle>
+                    <DataGrid.CellStyle>
+                        <Style TargetType="DataGridCell">
+                            <Setter Property="Padding" Value="10,4"/>
+                            <Setter Property="BorderThickness" Value="0"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="DataGridCell">
+                                        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter VerticalAlignment="Center"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                            <Style.Triggers>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource GridSelectedBg}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.CellStyle>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Sensor" Binding="{Binding Name}" Width="2*" FontWeight="SemiBold"/>
+                        <DataGridTextColumn Header="Hardware / Source" Binding="{Binding Hardware}" Width="1.8*"/>
+                        <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="88"/>
+                        <DataGridTextColumn Header="Current" Binding="{Binding CurrentText}" Width="105"/>
+                        <DataGridTextColumn Header="Min" Binding="{Binding MinText}" Width="95"/>
+                        <DataGridTextColumn Header="Max" Binding="{Binding MaxText}" Width="95"/>
+                        <DataGridTextColumn Header="Average" Binding="{Binding AvgText}" Width="100"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <!-- Selected Sensor Mini Graph -->
+                <Grid Grid.Row="3" Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock x:Name="SelectedSensorTitle"
+                               Text="Select a sensor above to view its live timestamped graph"
+                               FontSize="12" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextSecondary}"
+                               Margin="0,0,0,4"/>
+                    <controls:PowerGraphControl x:Name="SensorDetailGraph" Grid.Row="1"/>
+                </Grid>
+            </Grid>
+
+            <!-- ================= PAGE 3: CALIBRATION (PSYS / TSP) ================= -->
+            <ScrollViewer x:Name="PageCalibration" Margin="22,16,22,16" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel MaxWidth="680" HorizontalAlignment="Left">
+                    <TextBlock Text="Calibration Multiplier (PSYS / TSP)"
+                               FontFamily="{StaticResource DisplayFont}"
+                               FontSize="22" FontWeight="SemiBold"/>
+                    <TextBlock Text="Some laptops expose Intel's MSR 0x64D (PSYS / Total System Power) scaled down in BIOS. Use Auto-Calibrate on battery to find your exact laptop's multiplier automatically."
+                               FontSize="12" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,16"/>
+
+                    <!-- Live Formula Card -->
+                    <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="8" Padding="18,16" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="LIVE FORMULA PREVIEW" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" Margin="0,0,0,10"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Raw PSYS / TSP" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                                    <TextBlock x:Name="CalRawPsys" Text="0.000 W" FontFamily="{StaticResource MonoFont}" FontSize="22" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="CalPsysName" Text="Sensor: —" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Text="×" FontSize="24" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="12,0"/>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Multiplier" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                                    <TextBlock x:Name="CalCurrentMult" Text="1.00×" FontFamily="{StaticResource MonoFont}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
+                                    <TextBlock Text="Saved in config.json" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="3" Text="=" FontSize="24" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="12,0"/>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="System DC Power" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                                    <TextBlock x:Name="CalResultSys" Text="0.0 W" FontFamily="{StaticResource MonoFont}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource SeriesSystemBrush}"/>
+                                    <TextBlock x:Name="CalCompareBat" Text="Battery rate: —" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Manual Multiplier Editor -->
+                    <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="8" Padding="18,16" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="Calibration Multiplier (PSYS / TSP)" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <TextBox x:Name="CalMultInput" Width="130" FontFamily="{StaticResource MonoFont}" FontSize="14" Text="1.00" VerticalContentAlignment="Center"/>
+                                <Button Content="Apply &amp; Save" Style="{StaticResource AccentButton}" Margin="10,0,8,0" Click="ApplyCalMult_Click"/>
+                                <Button Content="Reset 1.00× (Default)" Style="{StaticResource FluentButton}" Margin="0,0,8,0" Click="ResetMult100_Click"/>
+                                <Button Content="Preset: Acer ANV15-51 (5.33×)" Style="{StaticResource FluentButton}" Click="ResetMult533_Click"/>
+                            </StackPanel>
+                            <TextBlock x:Name="CalFeedback" Text="" FontSize="11.5" Foreground="{DynamicResource StatusOkFg}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Auto-Calibrate Card -->
+                    <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="8" Padding="18,16">
+                        <StackPanel>
+                            <TextBlock Text="Auto-Calibrate on Battery" FontSize="14" FontWeight="SemiBold"/>
+                            <TextBlock Text="Unplug your charger for ~10 seconds (keep a light or medium load running). The app divides actual Windows Battery Discharge Rate by Raw PSYS/TSP and saves the exact ratio."
+                                       FontSize="12" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,12"/>
+                            <ProgressBar x:Name="AutoCalibProgress" Height="6" Minimum="0" Maximum="10" Value="0" Margin="0,0,0,10"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <Button x:Name="BtnStartAutoCalib" Content="Start 10s Auto-Calibrate" Style="{StaticResource AccentButton}" Click="StartAutoCalib_Click" Margin="0,0,8,0"/>
+                                <Button x:Name="BtnCancelAutoCalib" Content="Cancel" Style="{StaticResource FluentButton}" IsEnabled="False" Click="CancelAutoCalib_Click"/>
+                            </StackPanel>
+                            <TextBlock x:Name="AutoCalibStatus"
+                                       Text="Ready. Unplug charger and click Start 10s Auto-Calibrate."
+                                       FontSize="12" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource TextSecondary}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ================= PAGE 4: SETTINGS ================= -->
+            <ScrollViewer x:Name="PageSettings" Margin="22,16,22,16" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel MaxWidth="640" HorizontalAlignment="Left">
+                    <TextBlock Text="Settings"
+                               FontFamily="{StaticResource DisplayFont}"
+                               FontSize="22" FontWeight="SemiBold" Margin="0,0,0,14"/>
+
+                    <!-- Appearance / Theme -->
+                    <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="8" Padding="18,14" Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="App Theme" FontSize="14" FontWeight="SemiBold"/>
+                                <TextBlock Text="Default follows your Windows System theme live." FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <ComboBox x:Name="ThemeCombo" Grid.Column="1" Width="160" VerticalAlignment="Center" SelectionChanged="ThemeCombo_Changed">
+                                <ComboBoxItem Tag="System" Content="System (Default)"/>
+                                <ComboBoxItem Tag="Dark" Content="Dark"/>
+                                <ComboBoxItem Tag="Light" Content="Light"/>
+                            </ComboBox>
+                        </Grid>
+                    </Border>
+
+                    <!-- Power & Adapter Settings -->
+                    <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="8" Padding="18,14" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="Adapter &amp; Polling Parameters" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,12"/>
+
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="260"/><ColumnDefinition Width="120"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Charger Rating (W, 0 = Auto)" VerticalAlignment="Center" FontSize="12.5"/>
+                                <TextBox x:Name="SetChargerW" Grid.Column="1" FontFamily="{StaticResource MonoFont}"/>
+                                <TextBlock Grid.Column="2" Text="e.g. 65, 100, 135, 180, 230 W" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="260"/><ColumnDefinition Width="120"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="AC Brick Efficiency (0.40–1.00)" VerticalAlignment="Center" FontSize="12.5"/>
+                                <TextBox x:Name="SetBrickEff" Grid.Column="1" FontFamily="{StaticResource MonoFont}"/>
+                                <TextBlock Grid.Column="2" Text="Default 0.87 (87%)" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="260"/><ColumnDefinition Width="120"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Poll Interval (ms)" VerticalAlignment="Center" FontSize="12.5"/>
+                                <TextBox x:Name="SetPollMs" Grid.Column="1" FontFamily="{StaticResource MonoFont}"/>
+                                <TextBlock Grid.Column="2" Text="Default 1000 ms (250–10000)" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                            </Grid>
+
+                            <CheckBox x:Name="SetAutoVoltage" Content="Auto-detect battery voltage thresholds (works on 2/3/4/6-cell laptops)" Margin="0,0,0,8"/>
+
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="260"/><ColumnDefinition Width="120"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Manual Assist Voltage (V)" VerticalAlignment="Center" FontSize="12.5"/>
+                                <TextBox x:Name="SetAssistV" Grid.Column="1" FontFamily="{StaticResource MonoFont}"/>
+                                <TextBlock Grid.Column="2" Text="Used only if Auto-detect is off" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="260"/><ColumnDefinition Width="120"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Manual Charge Voltage (V)" VerticalAlignment="Center" FontSize="12.5"/>
+                                <TextBox x:Name="SetChargeV" Grid.Column="1" FontFamily="{StaticResource MonoFont}"/>
+                                <TextBlock Grid.Column="2" Text="Used only if Auto-detect is off" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                            </Grid>
+
+                            <CheckBox x:Name="SetAlwaysOnTop" Content="Keep window always on top" Margin="0,0,0,12"/>
+
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Save Settings" Style="{StaticResource AccentButton}" Click="SaveSettings_Click" Margin="0,0,10,0"/>
+                                <TextBlock x:Name="SettingsFeedback" Text="" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource StatusOkFg}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Logging & Diagnostics -->
+                    <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="8" Padding="18,14">
+                        <StackPanel>
+                            <TextBlock Text="Driver &amp; Diagnostics" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                            <TextBlock x:Name="DiagPawnIoStatus" Text="PawnIO Driver: Checking..." FontSize="12.5" Margin="0,0,0,3"/>
+                            <TextBlock x:Name="DiagPsysStatus" Text="PSYS / TSP Sensor: Checking..." FontSize="12.5" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,10"/>
+                            <TextBlock x:Name="DiagConfigPath" Text="Config: —" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,10"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Get PawnIO Driver" Style="{StaticResource FluentButton}" Click="OpenPawnIoSite_Click" Margin="0,0,8,0"/>
+                                <Button Content="Open Log Folder" Style="{StaticResource FluentButton}" Click="OpenLogFolder_Click" Margin="0,0,8,0"/>
+                                <Button Content="Save Sensor Dump" Style="{StaticResource FluentButton}" Click="SaveSensorDump_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</Window>

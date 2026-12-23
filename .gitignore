@@ -1,0 +1,21 @@
+# Build & publish outputs
+bin/
+obj/
+publish/
+*.exe
+*.dll
+*.pdb
+
+# Personal config & runtime logs
+config.json
+sensor_dump*.txt
+*.csv
+*.log
+
+# IDE / OS
+.vs/
+.vscode/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini

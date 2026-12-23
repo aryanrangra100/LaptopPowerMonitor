@@ -1,0 +1,8 @@
+# Keep consistent LF line endings in Git without CRLF warnings
+* text=auto eol=lf
+*.sln text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.png binary
+*.ico binary
+*.jpg binary
