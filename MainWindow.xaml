@@ -118,6 +118,25 @@
                         </Grid>
                     </RadioButton>
 
+                    <!-- OSD & FPS Counter -->
+                    <RadioButton x:Name="NavOsd"
+                                 Style="{StaticResource NavItem}"
+                                 GroupName="Nav"
+                                 Checked="Nav_Changed">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="62"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <controls:SparklineControl x:Name="SparkFps" Width="56" Height="38" HorizontalAlignment="Left"/>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0,0,0">
+                                <TextBlock Text="OSD &amp; FPS" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                <TextBlock x:Name="NavFpsValue" Text="FPS —" FontSize="11.5" Foreground="{DynamicResource TextSecondary}"/>
+                                <TextBlock x:Name="NavOsdStatus" Text="OSD: Off" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
+                            </StackPanel>
+                        </Grid>
+                    </RadioButton>
+
                     <!-- Quick Driver Warning Pill -->
                     <Border x:Name="PawnIoBanner"
                             Margin="10,14,10,0"
@@ -221,6 +240,7 @@
                                    Margin="0,2,0,0"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <ToggleButton x:Name="BtnToggleOsd" Content="OSD" Style="{StaticResource PillToggle}" Click="ToggleOsd_Click" Margin="0,0,6,0"/>
                         <Button x:Name="BtnLogCsv" Content="Log CSV" Style="{StaticResource FluentButton}" Click="ToggleCsvLog_Click" Margin="0,0,6,0"/>
                         <Button Content="Reset Stats" Style="{StaticResource FluentButton}" Click="ResetStats_Click" Margin="0,0,6,0"/>
                         <ToggleButton x:Name="BtnPinTop" Content="Pin Top" Style="{StaticResource PillToggle}" Click="TogglePinTop_Click"/>
@@ -297,6 +317,7 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -315,9 +336,13 @@
                             <TextBlock Text="RAM / Screen / Fans / SSD" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
                             <TextBlock x:Name="StatOverhead" Text="0.0 W" FontSize="16" FontWeight="SemiBold"/>
                         </StackPanel>
-                        <StackPanel Grid.Row="0" Grid.Column="3" Margin="0,0,0,8">
+                        <StackPanel Grid.Row="0" Grid.Column="3" Margin="0,0,8,8">
                             <TextBlock Text="Battery" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
                             <TextBlock x:Name="StatBattery" Text="0.0 W · — V" FontSize="16" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="0" Grid.Column="4" Margin="0,0,0,8">
+                            <TextBlock x:Name="StatFpsLabel" Text="FPS (Active)" FontSize="11" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock x:Name="StatFps" Text="—" FontSize="16" FontWeight="SemiBold"/>
                         </StackPanel>
 
                         <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,8,0">
@@ -332,9 +357,13 @@
                             <TextBlock Text="Peak Charger DC-In" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
                             <TextBlock x:Name="StatPeakDc" Text="0.0 W" FontSize="14.5" FontWeight="SemiBold"/>
                         </StackPanel>
-                        <StackPanel Grid.Row="1" Grid.Column="3">
+                        <StackPanel Grid.Row="1" Grid.Column="3" Margin="0,0,8,0">
                             <TextBlock Text="Session Energy (Wall)" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
                             <TextBlock x:Name="StatEnergy" Text="0.000 Wh" FontSize="14.5" FontWeight="SemiBold"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="4">
+                            <TextBlock Text="1% Low / Frame Time" FontSize="11" Foreground="{DynamicResource TextSecondary}"/>
+                            <TextBlock x:Name="StatFpsDetail" Text="—" FontSize="14.5" FontWeight="SemiBold"/>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -431,6 +460,7 @@
                         <ComboBoxItem Content="CPU"/>
                         <ComboBoxItem Content="GPU"/>
                         <ComboBoxItem Content="Battery"/>
+                        <ComboBoxItem Content="FPS"/>
                         <ComboBoxItem Content="Memory"/>
                         <ComboBoxItem Content="Board"/>
                         <ComboBoxItem Content="Other"/>
@@ -592,6 +622,159 @@
                                        Text="Ready. Unplug charger and click Start 10s Auto-Calibrate."
                                        FontSize="12" TextWrapping="Wrap"
                                        Foreground="{DynamicResource TextSecondary}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ================= PAGE 3.5: OSD & FPS OVERLAY ================= -->
+            <ScrollViewer x:Name="PageOsd" Margin="22,16,22,16" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                <StackPanel MaxWidth="720" HorizontalAlignment="Left">
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="OSD &amp; FPS Counter"
+                                       FontFamily="{StaticResource DisplayFont}"
+                                       FontSize="22" FontWeight="SemiBold"/>
+                            <TextBlock Text="Real-time DXGI/D3D9 ETW frame counter and customizable always-on-top overlay. Drag the OSD to move it anywhere."
+                                       FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ToggleButton x:Name="OsdEnableToggle" Grid.Column="1" Content="Show OSD"
+                                      Style="{StaticResource PillToggle}" FontSize="12.5" Padding="14,6"
+                                      VerticalAlignment="Center" Click="OsdSetting_Changed"/>
+                    </Grid>
+
+                    <!-- Live FPS Summary Card -->
+                    <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="1.4*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="CURRENT FPS" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
+                                <TextBlock x:Name="OsdTabFps" Text="—" FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="SemiBold"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="1% LOW FPS" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}"/>
+                                <TextBlock x:Name="OsdTabOnePct" Text="—" FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="SemiBold"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="FRAME TIME" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}"/>
+                                <TextBlock x:Name="OsdTabFrameMs" Text="—" FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="SemiBold"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="3" VerticalAlignment="Center">
+                                <TextBlock x:Name="OsdTabProc" Text="Active app: Idle" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="OsdTabFpsStatus" Text="ETW: starting..." FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextTrimming="CharacterEllipsis" Margin="0,2,0,4"/>
+                                <ComboBox x:Name="FpsTargetCombo" Height="26" FontSize="11" SelectionChanged="FpsTargetCombo_Changed">
+                                    <ComboBoxItem Tag="0" Content="Auto (Foreground / Active)" IsSelected="True"/>
+                                </ComboBox>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Live OSD Preview Card -->
+                    <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="LIVE OSD PREVIEW" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,8"/>
+                            <Border MinHeight="64" CornerRadius="6" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1"
+                                    Padding="12" Background="#2B323C">
+                                <Border x:Name="OsdPreviewBorder" CornerRadius="6" Padding="12,6" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <StackPanel x:Name="OsdPreviewPanel" Orientation="Horizontal"/>
+                                </Border>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Size, Transparency & Layout -->
+                    <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="8" Padding="16,14" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="Appearance, Size &amp; Transparency" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10"/>
+
+                            <!-- Font Size -->
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="60"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Font Size" VerticalAlignment="Center" FontSize="12.5"/>
+                                <Slider x:Name="OsdFontSlider" Grid.Column="1" Minimum="10" Maximum="36" TickFrequency="1" IsSnapToTickEnabled="True" Value="14" VerticalAlignment="Center" ValueChanged="OsdAppearance_Changed"/>
+                                <TextBlock x:Name="OsdFontVal" Grid.Column="2" Text="14 px" FontFamily="{StaticResource MonoFont}" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- Background Opacity -->
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="60"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Background Opacity" VerticalAlignment="Center" FontSize="12.5"/>
+                                <Slider x:Name="OsdBgOpacitySlider" Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" Value="72" VerticalAlignment="Center" ValueChanged="OsdAppearance_Changed"/>
+                                <TextBlock x:Name="OsdBgOpacityVal" Grid.Column="2" Text="72%" FontFamily="{StaticResource MonoFont}" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- Text Opacity -->
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="60"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Text Opacity" VerticalAlignment="Center" FontSize="12.5"/>
+                                <Slider x:Name="OsdTextOpacitySlider" Grid.Column="1" Minimum="30" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" Value="100" VerticalAlignment="Center" ValueChanged="OsdAppearance_Changed"/>
+                                <TextBlock x:Name="OsdTextOpacityVal" Grid.Column="2" Text="100%" FontFamily="{StaticResource MonoFont}" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <!-- Text Color Swatches + Hex -->
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="96"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Text Color" VerticalAlignment="Center" FontSize="12.5"/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                                    <Button Width="22" Height="22" Margin="0,0,5,0" Background="#FFFFFF" BorderBrush="#888" BorderThickness="1" Cursor="Hand" Tag="#FFFFFF" Click="OsdTextSwatch_Click" ToolTip="White"/>
+                                    <Button Width="22" Height="22" Margin="0,0,5,0" Background="#4CC2FF" BorderThickness="0" Cursor="Hand" Tag="#4CC2FF" Click="OsdTextSwatch_Click" ToolTip="Blue"/>
+                                    <Button Width="22" Height="22" Margin="0,0,5,0" Background="#3DDC84" BorderThickness="0" Cursor="Hand" Tag="#3DDC84" Click="OsdTextSwatch_Click" ToolTip="Green"/>
+                                    <Button Width="22" Height="22" Margin="0,0,5,0" Background="#FFB74D" BorderThickness="0" Cursor="Hand" Tag="#FFB74D" Click="OsdTextSwatch_Click" ToolTip="Amber"/>
+                                    <Button Width="22" Height="22" Margin="0,0,5,0" Background="#FF6B6B" BorderThickness="0" Cursor="Hand" Tag="#FF6B6B" Click="OsdTextSwatch_Click" ToolTip="Red"/>
+                                    <Button Width="22" Height="22" Margin="0,0,5,0" Background="#B48EFF" BorderThickness="0" Cursor="Hand" Tag="#B48EFF" Click="OsdTextSwatch_Click" ToolTip="Purple"/>
+                                    <Button Width="22" Height="22" Background="#1A1A1A" BorderBrush="#888" BorderThickness="1" Cursor="Hand" Tag="#1A1A1A" Click="OsdTextSwatch_Click" ToolTip="Black"/>
+                                </StackPanel>
+                                <TextBox x:Name="OsdTextColorBox" Grid.Column="2" Text="#FFFFFF" FontFamily="{StaticResource MonoFont}" TextChanged="OsdColorBox_Changed"/>
+                            </Grid>
+
+                            <!-- Background Color Swatches + Hex -->
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="96"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Background Color" VerticalAlignment="Center" FontSize="12.5"/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                                    <Button Width="22" Height="22" Margin="0,0,5,0" Background="#000000" BorderBrush="#666" BorderThickness="1" Cursor="Hand" Tag="#000000" Click="OsdBgSwatch_Click" ToolTip="Pure Black"/>
+                                    <Button Width="22" Height="22" Margin="0,0,5,0" Background="#141414" BorderBrush="#666" BorderThickness="1" Cursor="Hand" Tag="#141414" Click="OsdBgSwatch_Click" ToolTip="Charcoal"/>
+                                    <Button Width="22" Height="22" Margin="0,0,5,0" Background="#0F172A" BorderBrush="#666" BorderThickness="1" Cursor="Hand" Tag="#0F172A" Click="OsdBgSwatch_Click" ToolTip="Slate"/>
+                                    <Button Width="22" Height="22" Margin="0,0,5,0" Background="#1E293B" BorderBrush="#666" BorderThickness="1" Cursor="Hand" Tag="#1E293B" Click="OsdBgSwatch_Click" ToolTip="Navy"/>
+                                    <Button Width="22" Height="22" Margin="0,0,5,0" Background="#242424" BorderBrush="#666" BorderThickness="1" Cursor="Hand" Tag="#242424" Click="OsdBgSwatch_Click" ToolTip="Dark Gray"/>
+                                    <Button Width="22" Height="22" Background="#FFFFFF" BorderBrush="#888" BorderThickness="1" Cursor="Hand" Tag="#FFFFFF" Click="OsdBgSwatch_Click" ToolTip="White"/>
+                                </StackPanel>
+                                <TextBox x:Name="OsdBgColorBox" Grid.Column="2" Text="#141414" FontFamily="{StaticResource MonoFont}" TextChanged="OsdColorBox_Changed"/>
+                            </Grid>
+
+                            <!-- Layout & Lock Controls -->
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                <RadioButton x:Name="OsdLayoutHoriz" Content="Horizontal" GroupName="OsdLayout" IsChecked="True" Foreground="{DynamicResource TextPrimary}" Margin="0,0,16,0" Checked="OsdSetting_Changed" VerticalAlignment="Center"/>
+                                <RadioButton x:Name="OsdLayoutVert" Content="Vertical" GroupName="OsdLayout" Foreground="{DynamicResource TextPrimary}" Margin="0,0,22,0" Checked="OsdSetting_Changed" VerticalAlignment="Center"/>
+                                <CheckBox x:Name="OsdClickThroughCheck" Content="Lock &amp; click-through (for games)" Margin="0,0,18,0" Click="OsdSetting_Changed"/>
+                                <Button Content="Reset Position" Style="{StaticResource FluentButton}" Padding="10,4" Click="OsdResetPos_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Metric Selection -->
+                    <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="8" Padding="16,14">
+                        <StackPanel>
+                            <TextBlock Text="Metrics Shown on OSD" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                            <WrapPanel Orientation="Horizontal">
+                                <CheckBox x:Name="OsdChkFps" Content="FPS" Width="165" Margin="0,0,0,8" Click="OsdSetting_Changed"/>
+                                <CheckBox x:Name="OsdChkOnePct" Content="1% Low FPS" Width="165" Margin="0,0,0,8" Click="OsdSetting_Changed"/>
+                                <CheckBox x:Name="OsdChkSysDc" Content="System DC (W)" Width="165" Margin="0,0,0,8" Click="OsdSetting_Changed"/>
+                                <CheckBox x:Name="OsdChkChargerDc" Content="Charger DC-In (W)" Width="165" Margin="0,0,0,8" Click="OsdSetting_Changed"/>
+                                <CheckBox x:Name="OsdChkWallAc" Content="Est. Wall AC (W)" Width="165" Margin="0,0,0,8" Click="OsdSetting_Changed"/>
+                                <CheckBox x:Name="OsdChkCpu" Content="CPU Package (W)" Width="165" Margin="0,0,0,8" Click="OsdSetting_Changed"/>
+                                <CheckBox x:Name="OsdChkGpu" Content="GPU (W)" Width="165" Margin="0,0,0,8" Click="OsdSetting_Changed"/>
+                                <CheckBox x:Name="OsdChkBat" Content="Battery (W / %)" Width="165" Margin="0,0,0,8" Click="OsdSetting_Changed"/>
+                            </WrapPanel>
                         </StackPanel>
                     </Border>
                 </StackPanel>

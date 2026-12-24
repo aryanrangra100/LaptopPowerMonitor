@@ -24,6 +24,26 @@ public sealed class AppConfig
         Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
         "LaptopPowerMonitorLogs");
 
+    // OSD Overlay Settings
+    public bool OsdEnabled { get; set; } = false;
+    public bool OsdHorizontal { get; set; } = true;
+    public bool OsdClickThrough { get; set; } = false;
+    public double OsdFontSize { get; set; } = 14.0;
+    public double OsdBgOpacity { get; set; } = 0.72;
+    public double OsdTextOpacity { get; set; } = 1.0;
+    public string OsdTextColor { get; set; } = "#FFFFFF";
+    public string OsdBgColor { get; set; } = "#141414";
+    public double OsdLeft { get; set; } = 24.0;
+    public double OsdTop { get; set; } = 24.0;
+    public bool OsdShowFps { get; set; } = true;
+    public bool OsdShowOnePctLow { get; set; } = false;
+    public bool OsdShowSystemDc { get; set; } = true;
+    public bool OsdShowChargerDc { get; set; } = false;
+    public bool OsdShowWallAc { get; set; } = false;
+    public bool OsdShowCpu { get; set; } = true;
+    public bool OsdShowGpu { get; set; } = true;
+    public bool OsdShowBattery { get; set; } = false;
+
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
         WriteIndented = true
@@ -109,5 +129,15 @@ public sealed class AppConfig
             ThemeMode = "System";
         if (GraphWindowSeconds is not (60 or 300 or 900))
             GraphWindowSeconds = 60;
+        if (double.IsNaN(OsdFontSize) || OsdFontSize < 10 || OsdFontSize > 42)
+            OsdFontSize = 14.0;
+        if (double.IsNaN(OsdBgOpacity) || OsdBgOpacity < 0 || OsdBgOpacity > 1)
+            OsdBgOpacity = 0.72;
+        if (double.IsNaN(OsdTextOpacity) || OsdTextOpacity < 0.2 || OsdTextOpacity > 1)
+            OsdTextOpacity = 1.0;
+        if (string.IsNullOrWhiteSpace(OsdTextColor) || !OsdTextColor.StartsWith('#'))
+            OsdTextColor = "#FFFFFF";
+        if (string.IsNullOrWhiteSpace(OsdBgColor) || !OsdBgColor.StartsWith('#'))
+            OsdBgColor = "#141414";
     }
 }
